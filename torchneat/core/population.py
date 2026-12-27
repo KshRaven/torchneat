@@ -148,6 +148,7 @@ class Population(object):
             if not hasattr(self, 'loop_idx'):
                 self.loop_idx: int = 0
         self._skipped = False
+        self.interrupted = False
 
         # ------------------------------ Miscellaneous ------------------------------ #
         self.buffers = ReplayBuffer()
@@ -555,7 +556,7 @@ class Population(object):
                 gen += 1
 
         except KeyboardInterrupt:
-            pass
+            self.interrupted = True
 
         return self.best_genome, self.ranking
     

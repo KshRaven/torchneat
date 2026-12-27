@@ -5,6 +5,7 @@ whose ``SummaryWriter`` is a drop-in for Tensorboard's and additionally shows an
 """
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Any
 
@@ -93,6 +94,8 @@ def _scalar(value):
     return value
 
 
+_F32_MAX = 3.4028234663852886e38
+
 class RunlyticsLogger:
     """
     Groups scalars into named sections (eg. ``rollout``, ``policy``) and writes them all to a single
@@ -165,6 +168,8 @@ class RunlyticsLogger:
                 if isinstance(value, np.ndarray):
                     self.writer.add_histogram(tag, value, step, **extra)
                 else:
+                    if isinstance(value, (int, float)) and abs(value) > _F32_MAX and value == value:
+                        value = math.copysign(_F32_MAX if abs(value) != math.inf else math.inf, value)
                     self.writer.add_scalar(tag, value, step, **extra)
 
     def call(self, method: str, *args, description: str | None = None, **kwargs):

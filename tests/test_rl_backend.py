@@ -57,6 +57,17 @@ def test_accuracy(backends, kind):
     _same(cpu.accuracy(pred, target, lengths, rows, 0.1, kind), ref.accuracy(pred, target, lengths, rows, 0.1, kind))
 
 
+def test_continuous_accuracy_uses_absolute_error():
+    cpu, ref = CpuRLBackend(), Reference()
+    pred = np.array([[[0.125], [0.375], [0.75], [0.7501]]])
+    target = np.array([[[0.0], [0.125], [0.5], [0.5]]])
+    lengths, rows = np.array([4]), np.array([0])
+
+    expected = np.array([[1.0, 1.0, 1.0, 0.0]])
+    _same(cpu.accuracy(pred, target, lengths, rows, 0.25), expected)
+    _same(ref.accuracy(pred, target, lengths, rows, 0.25), expected)
+
+
 @pytest.mark.parametrize('mode', ['ppo', 'a2c', 'trpo'])
 def test_policy_terms(backends, mode):
     cpu, ref = backends

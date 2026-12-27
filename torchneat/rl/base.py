@@ -730,10 +730,14 @@ class Algorithm(object):
         return now
 
     def _collect_rollout(self, evaluation_function: callable, steps: int, verbose: bool | int) -> tuple[list[int], float]:
-        """Runs the environment for ``steps`` records and returns the genome keys to train on and the run time."""
+        """
+        Runs the environment for ``steps`` records and returns the genome keys to train on and the run time. The keys
+        are empty when the run was interrupted or recorded nothing.
+        """
         ts = clock.perf_counter()
         self.steps_limit = self.steps_done + steps
         self.primary.reserve(steps)
+        self.population.interrupted = False
         self.population.run(evaluation_function, 1, verbose=verbose, skip=True, trainer=self)
         if len(self.population.to_delete) == len(self.population.genomes):
             self.population.to_delete.clear()
@@ -744,6 +748,9 @@ class Algorithm(object):
         if len(valid_keys) == 0:
             valid_keys = list(self.population.genomes.keys())
         run_time = clock.perf_counter() - ts
+        if self.population.interrupted or self.primary.max_size() == 0:
+            self.primary.keep_last_steps(0)
+            return [], run_time
         if verbose and verbose >= 2:
             print(f"collected data in {CM(f'{round(run_time, 2)}s', Fore.LIGHTCYAN_EX)}")
         return valid_keys, run_time

@@ -305,7 +305,8 @@ def _accuracy_kernel(pred, target, lengths, rows, err, mode, width):
             p = float(pred[g, t, f if Fp > 1 else 0])
             a = float(target[g, t, f if Ft > 1 else 0])
             if mode == 0:
-                ok = (p <= a * (1.0 + err)) and (p >= a * (1.0 - err))
+                # TODO: Ensure this change is reflected in gpu backend or implement for gpu
+                ok = abs(p - a) <= err # (p <= a * (1.0 + err)) and (p >= a * (1.0 - err)
             elif mode == 1:
                 ok = (p >= (1.0 - err)) == (a >= (1.0 - err))
             elif mode == 2:

@@ -26,6 +26,32 @@ def test_trpo_penalty_hinge():
     assert np.allclose(out, [0.0, 0.0, 0.2])
 
 
+def test_neat_std_regularization_applies_without_policy_regularization():
+    genomes = {key: SimpleNamespace(key=key) for key in (1, 2)}
+    trainer = object.__new__(rl.NEAT)
+    trainer.population = SimpleNamespace(
+        genomes=genomes,
+        config=SimpleNamespace(general=SimpleNamespace(fitness_criterion='max')),
+    )
+    trainer.pol_reg = 0.0
+    trainer.std_reg = 1.0
+    trainer.rew_reg = 1.0
+    trainer.ghosts = None
+    trainer.cpy_reg = None
+    trainer.segr_size = None
+    trainer.normalize_array = lambda values, *_args, **_kwargs: dict(values)
+    trainer.custom_scores = lambda _keys: ([], [], 0.0)
+
+    best, _ = trainer.set_scores(
+        {1: 0.5, 2: 0.5},
+        policy=None,
+        stdev={1: 1.0, 2: 0.0},
+    )
+
+    assert best == 1
+    assert genomes[1].fitness > genomes[2].fitness
+
+
 def test_short_rollout_uses_capacity_sized_placeholder_records():
     class ReachedValueAggregation(Exception):
         pass

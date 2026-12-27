@@ -422,7 +422,7 @@ def update_children(
             if key in old_population:
                 continue
             for parent in ancestors[key]:
-                if parent.key not in modules[parent.genus].mapping:
+                if parent.key not in modules[parent.genus].mapping and parent.key in genebank:
                     keys = bank_keys.setdefault(parent.genus, [])
                     if parent.key not in keys:
                         keys.append(parent.key)
@@ -452,6 +452,10 @@ def update_children(
                 genera[index]  = (genome.genus, genome.genus, genus)
             else:
                 parent1, parent2 = ancestors[key]
+                if parent1.key not in parent_mappings[parent1.genus]:
+                    parent1 = old_population[emeg_key]
+                if parent2.key not in parent_mappings[parent2.genus]:
+                    parent2 = old_population[emeg_key]
                 if parent1.fitness < parent2.fitness:
                     parent1, parent2 = parent2, parent1
                 mapping1, mapping2 = parent_mappings[parent1.genus], parent_mappings[parent2.genus]

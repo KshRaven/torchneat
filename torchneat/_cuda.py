@@ -26,7 +26,8 @@ def driver_cuda_version() -> tuple[int, int] | None:
     if exe is None:
         return None
     try:
-        out = subprocess.run([exe], capture_output=True, text=True, timeout=30).stdout
+        out = subprocess.run([exe], capture_output=True, text=True, timeout=30,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
     except (OSError, subprocess.SubprocessError):
         return None
     match = re.search(r"CUDA Version:\s*(\d+)\.(\d+)", out)

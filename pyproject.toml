@@ -48,6 +48,10 @@ Changelog = "https://github.com/KshRaven/torchneat/blob/main/CHANGELOG.md"
 [tool.setuptools.dynamic]
 version = { attr = "torchneat._version.__version__" }
 
+[tool.setuptools]
+# Prefer a sys.path entry over the editable finder so stale namespace-package remnants cannot shadow sources.
+package-dir = {"" = "."}
+
 [tool.setuptools.packages.find]
 include = ["torchneat*"]
 

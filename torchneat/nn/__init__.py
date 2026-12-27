@@ -53,6 +53,7 @@ from .layers import (
     Conv3d,
     Convolution,
     Embedding,
+    Gate,
     GroupNorm,
     GRUCell,
     Identity,

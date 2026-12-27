@@ -122,7 +122,7 @@ class RLBackend(object):
         """
         Per record accuracy (mean over features), shaped (genomes, capacity).
 
-        :param kind: ``'continuous'``: prediction within ``error`` (relative) of the target. ``'binary'``: prediction
+        :param kind: ``'continuous'``: prediction within ``error`` (relative/absolute) of the target. ``'binary'``: prediction
             and target on the same side of ``1 - error``. ``'bipolar'``: three zones split at ``+-(1 - 2 * error)``
             (above, within, below); correct when prediction and target fall in the same zone. ``'discrete'``: exact match.
         """
@@ -385,7 +385,7 @@ class RLBackend(object):
         xp = self.xp
         p, a = pred.astype(xp.float64), target.astype(xp.float64)
         if mode == 0:
-            ok = (p <= a * (1.0 + err)) & (p >= a * (1.0 - err))
+            ok = xp.abs(p - a) <= err # (p <= a * (1.0 + err)) & (p >= a * (1.0 - err)
         elif mode == 1:
             ok = (p >= (1.0 - err)) == (a >= (1.0 - err))
         elif mode == 2:

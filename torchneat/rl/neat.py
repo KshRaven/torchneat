@@ -53,7 +53,9 @@ class NEAT(Algorithm):
         :keyword epsilon: Small value used for numerical stability (default 1e-12).
         :keyword rew_reg: Weight of the reward score component in the final fitness (default 1.0).
         :keyword cpy_reg: (Ghost only) Weight of the ghost-reduction penalty in the final fitness (default 1.0).
-        :keyword pol_reg: Weight of the policy-accuracy component in the final fitness (default 0.0).
+        :keyword pol_reg: Weight of the policy-accuracy component in the final fitness (default 0.0). Accuracy is
+            measured against actions recorded from the same policy, not ground-truth labels; deterministic policies
+            can therefore score perfectly without improving task accuracy.
         :keyword std_reg: Weight of the policy-stddev component in the final fitness (default 0.2).
         :keyword div_reg: Weight subtracted for the std-dev of returns/accuracy/reduction across episodes (default 0.1).
         :keyword beta: (Ghost only) Reward multiplier applied to genera with a ghost source (default 1.0).
@@ -221,7 +223,7 @@ class NEAT(Algorithm):
 
         :param scores: Per-genome reward score.
         :param policy: Per-genome policy accuracy; required when ``pol_reg > 0``.
-        :param stdev: Per-genome normalized policy stddev; required when ``pol_reg > 0``.
+        :param stdev: Per-genome normalized policy stddev; required when ``std_reg != 0``.
         :param reduction: (Ghost only) Per-genome normalized ghost reduction; required when Ghost is active.
         :return: Tuple of (best genome's key, global (min, max, mean, std) fitness stats).
         """
@@ -238,7 +240,9 @@ class NEAT(Algorithm):
         # keeps the un-regularized default behaviour (rew_reg is otherwise applied as a no-op multiplier).
         # Custom terms registered with add_score_term (e.g. from your evaluation code) are folded in like the built-in ones
         extra_local, extra_global, extra_weight = self.custom_scores(keys)
-        if self.pol_reg > 0. or self.ghosts is not None or bool(extra_local):
+        use_policy = self.pol_reg > 0.
+        use_std = self.std_reg != 0.
+        if use_policy or use_std or self.ghosts is not None or bool(extra_local):
             local_components  = [(scores, self.rew_reg)]
             global_components = [(global_scores, self.rew_reg)]
 
@@ -249,14 +253,19 @@ class NEAT(Algorithm):
                 # pick and report the best genome/fitness stats without the ghost regularization mixed in.
                 local_components.append((reduction, self.cpy_reg))
 
-            if self.pol_reg > 0.:
-                assert policy is not None and stdev is not None
+            if use_policy:
+                assert policy is not None
                 assert all([key in policy for key in scores.keys()])
                 policy = self.normalize_array(policy, None, self.segr_size, scores, genus_separated=True)
                 global_policy = self.normalize_array(policy, None, self.segr_size, scores)
-                global_stdev  = self.normalize_array(stdev)
-                local_components  += [(policy, self.pol_reg), (stdev, self.std_reg)]
-                global_components += [(global_policy, self.pol_reg), (global_stdev, self.std_reg)]
+                local_components.append((policy, self.pol_reg))
+                global_components.append((global_policy, self.pol_reg))
+
+            if use_std:
+                assert stdev is not None and all(key in stdev for key in scores.keys())
+                global_stdev = self.normalize_array(stdev)
+                local_components.append((stdev, self.std_reg))
+                global_components.append((global_stdev, self.std_reg))
 
             local_components  += extra_local
             global_components += extra_global
@@ -273,14 +282,20 @@ class NEAT(Algorithm):
         score_max += abs(score_max)
         if score_min == 0.: score_min = -score_max
         if score_max == 0.: score_max = -score_min
-        reg_sum = self.rew_reg + self.pol_reg + (self.std_reg if self.pol_reg != 0 else 0) + (self.cpy_reg if self.ghosts is not None else 0) + extra_weight
+        reg_sum = (
+            self.rew_reg
+            + (self.pol_reg if use_policy else 0)
+            + (self.std_reg if use_std else 0)
+            + (self.cpy_reg if self.ghosts is not None else 0)
+            + extra_weight
+        )
         for genome in self.population.genomes.values():
             if genome.key in available_keys:
                 genome.fitness = scores[genome.key]
             else:
                 genome.fitness = (
                     (score_min if criterion == 'max' else score_max)
-                    if self.pol_reg <= 0.0 else
+                    if not (use_policy or use_std) else
                     (-reg_sum if criterion == 'max' else reg_sum * 2)
                 )
 
@@ -306,7 +321,7 @@ class NEAT(Algorithm):
         :param steps: Number of primary-buffer steps to collect per epoch.
         :param epochs: Number of epochs to train for; trains indefinitely when ``None``.
         :param batch_size: Records per batch when genomes are processed one by one (``batching='genome'``).
-        :param accuracy_error: Relative error tolerance used when computing policy accuracy.
+        :param accuracy_error: Relative/Absolute error tolerance used when computing policy accuracy.
         :param accuracy_type: Accuracy comparison mode; one of ``'continuous'``, ``'binary'``, ``'discrete'``.
         :param verbose: Verbosity level; ``False``/``0`` is silent, ``True``/``1`` prints the summary each epoch, ``2`` also prints timings.
         :param batching: ``'genome'``: all genomes one by one with their own batches of ``batch_size`` records.
@@ -326,6 +341,8 @@ class NEAT(Algorithm):
 
             # Running environment to collect rollout data
             valid_keys, run_time = self._collect_rollout(evaluation_function, steps, verbose)
+            if not valid_keys:
+                break
             prim, sec = self.primary, self.secondary
             pts = ts = clock.perf_counter()
 

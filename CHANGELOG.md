@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.3.2
+- Added `nn.Gate`, an evolvable layer that passes, attenuates or blocks every feature or feature group of a tensor. It supports static and input-dependent decisions, `dim`, `groups`, `min_open` / `max_open`, pooling, hard / soft / STE modes, fixed gain levels, normalization, learned noise and configurable fill values.
+- Added Gate reporting to the RL log sources, including gate placement, weight and rollout usage metrics, population fitness correlations, pass-rate history and actionable configuration diagnostics.
+- Added Gate and RL regression coverage for evolution, constraints, continuous accuracy and standard-deviation regularization.
+- Updated continuous policy accuracy to use absolute prediction error instead of relative error around the target.
+- Fixed NEAT fitness regularization so `std_reg` works independently of `pol_reg`.
+- Fixed RL rollout collection for keyboard interruptions and empty rollouts, stopping training cleanly without processing placeholder records.
+- Fixed reproduction when an ancestor or its mapping is no longer available by falling back to an available emergency parent and the gene bank.
+- Updated replay and reporting internals to stop small/empty rollouts, clamp unsupported TensorBoard float values and avoid unnecessary CUDA subprocess windows.
+- Updated packaging and project archive behavior to support editable installs and preserve `.gitignore` / `.gitattributes` when zipping.
+
 ## 0.3.1
 - Fixed PPO record-buffer sizing for short rollouts by matching the configured rollout capacity.
 

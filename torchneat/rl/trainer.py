@@ -63,7 +63,9 @@ class PolicyTrainer(Algorithm):
         :keyword loss_reg: Weight of the (normalized, inverted) policy-loss component of the fitness score (default 0.33).
         :keyword pol_reg: Weight of the (normalized, inverted) policy-consistency component of the fitness score
             (default 0.33). Measures the MSE between each action's old and new probability (from
-            ``Model.evaluate_action``) as a cheap stand-in for MSE-between-action-means.
+            ``Model.evaluate_action``) as a cheap stand-in for MSE-between-action-means. These evolutionary trainers
+            do not update model parameters between rollout and scoring, so this is usually near zero for deterministic,
+            stateless models; it is not a supervised policy-accuracy objective.
         :keyword ent_reg: Weight of the (normalized, inverted) policy std-dev component of the fitness score
             (default 1.0). Positive values reward genomes with a lower action std-dev (exploitation); negative
             values reward genomes with a higher action std-dev (exploration).
@@ -209,7 +211,9 @@ class PolicyTrainer(Algorithm):
         ``std_reg`` does; unlike ``loss_reg``, ``std_reg`` may be negative to reward exploration instead.
         Optionally also folds in a (normalized, inverted) policy-consistency term (``pol_reg``): unlike
         NEAT's accuracy (a noisy threshold on raw action error), this is an MSE between each action's old
-        and new log-probability, used as a cheap stand-in for MSE-between-action-means.
+        and new log-probability, used as a cheap stand-in for MSE-between-action-means. As these trainers do not
+        update model parameters between rollout and scoring, the term is usually zero for deterministic, stateless
+        models and does not represent supervised policy accuracy.
 
         :param returns: Per-genome mean return; higher is better.
         :param policy_loss: Per-genome mean policy loss; lower is better.
@@ -312,7 +316,7 @@ class PolicyTrainer(Algorithm):
         :param steps: Number of primary-buffer steps to collect per epoch.
         :param epochs: Number of epochs to train for; trains indefinitely when ``None``.
         :param batch_size: Records per batch when genomes are processed one by one (``batching='genome'``).
-        :param accuracy_error: Relative error tolerance used when computing (logging-only) policy accuracy.
+        :param accuracy_error: Relative/Absolute error tolerance used when computing (logging-only) policy accuracy.
         :param accuracy_type: Accuracy comparison mode; one of ``'continuous'``, ``'binary'``, ``'discrete'``.
         :param verbose: Verbosity level; ``False``/``0`` is silent, ``True``/``1`` prints the summary each epoch, ``2`` also prints timings.
         :param batching: ``'genome'``: all genomes one by one with their own batches of ``batch_size`` records.
@@ -332,6 +336,8 @@ class PolicyTrainer(Algorithm):
 
             # Running environment to collect rollout data
             valid_keys, run_time = self._collect_rollout(evaluation_function, steps, verbose)
+            if not valid_keys:
+                break
             prim, sec = self.primary, self.secondary
             pts = ts = clock.perf_counter()
 

@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALWAYS = ("__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".DS_Store", "*.pyc", "*.zip")
-SKIP_NAMES = (".gitignore", ".gitattributes")
+SKIP_NAMES = [] # "(.gitignore", ".gitattributes")
 
 
 def _git(*args: str) -> list[str] | None:
