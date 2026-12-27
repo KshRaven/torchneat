@@ -122,6 +122,7 @@ def test_levels_give_fixed_gains(levels, expected):
 
 
 def test_normalize_ignores_weight_scale():
+    seeding.set_seed(0)
     gate = nn.Gate(16, static=True, normalize=True, bound=4.0, init_open=0.7, dtype=torch.float64)
     weights = torch.randn(4, 16, dtype=torch.float64)
     gate.gate_bias.data = weights

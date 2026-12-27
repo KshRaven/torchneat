@@ -63,6 +63,7 @@ testpaths = ["tests"]
 # Always import the package from this checkout (not a stale installed copy, or a bare folder of the same name)
 pythonpath = ["."]
 addopts = "-ra"
+faulthandler_timeout = 600     # print every stack when a test hangs
 markers = [
     "gpu: needs an NVIDIA GPU with cupy and numba.cuda (skipped automatically when none is usable)",
     "slow: long running test",

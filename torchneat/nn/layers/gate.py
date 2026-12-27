@@ -242,7 +242,9 @@ class Gate(NeatModule):
     @staticmethod
     def _rms(parameter: NeatParameter) -> Tensor:
         with torch.no_grad():
-            return parameter.data.detach().float().pow(2).mean().sqrt().clamp_min(1e-6)
+            data = parameter.data.detach()
+            data = data.to(torch.promote_types(data.dtype, torch.float32))     # float64 keeps its precision
+            return data.pow(2).mean().sqrt().clamp_min(1e-6)
 
     def weight_ref(self) -> float:
         """Reference the scores are divided by: the population RMS of ``gate_bias`` (1 without ``normalize``)."""

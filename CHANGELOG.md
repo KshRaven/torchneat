@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.3.3
+- Fixed `nn.Gate` with `normalize` computing the population RMS in single precision for `float64` weights.
+
 ## 0.3.2
 - Added `nn.Gate`, an evolvable layer that passes, attenuates or blocks every feature or feature group of a tensor. It supports static and input-dependent decisions, `dim`, `groups`, `min_open` / `max_open`, pooling, hard / soft / STE modes, fixed gain levels, normalization, learned noise and configurable fill values.
 - Added Gate reporting to the RL log sources, including gate placement, weight and rollout usage metrics, population fitness correlations, pass-rate history and actionable configuration diagnostics.
